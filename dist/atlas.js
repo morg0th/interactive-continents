@@ -65,20 +65,74 @@ for(let k=0;k<N;k++){
  let x=k%W,y=k/W|0;
  dx[k]=fb(x,y)*3;dy[k]=fb(x+830,y)*3;height[k]=fb(x*1.7,y*1.7);
 }
-let mask;
+let mask, pointer=null, selected=0;
+const tip=$('#tip');
+function identifyRegion(){
+ let id=0;
+ if(pointer){
+  const rect=globe.getBoundingClientRect(),w=globe.width;
+  const x=Math.floor((pointer.x-rect.left)*w/rect.width),y=Math.floor((pointer.y-rect.top)*w/rect.height);
+  const a=(x-w/2)/(w*.493),b=(y-w/2)/(w*.493),z=1-a*a-b*b;
+  if(z>=0){
+   const k=surface(a,b,Math.sqrt(z),Math.cos(pitch),Math.sin(pitch));
+   id=blockAt(k+dx[k]+dy[k]*W);
+  }
+ }
+ const n=Math.round(t),entry=regions[regionKeys[n][id-1]];
+ tip.hidden=!entry;
+ if(entry){
+  const [age,label]=events[n];
+  const key=n+'-'+id;
+  if(tip.dataset.key!==key){
+   tip.dataset.key=key;
+   tip.children[0].textContent='Этап · '+label+(age?' · '+age+' млн лет назад':'');
+   tip.children[1].textContent=entry[0];tip.children[2].textContent=entry[1];
+  }
+  const {x,y}=pointer,w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,x+w+22<innerWidth?x+16:x-w-16))+'px';
+  tip.style.top=Math.max(8,Math.min(innerHeight-h-8,y>h+25?y-h-16:y+22))+'px';
+ }
+ selected=entry?id:0;
+}
+function hover(e){
+ const old=selected;
+ pointer=e?{x:e.clientX,y:e.clientY}:null;
+ identifyRegion();
+ if(selected!==old)draw();
+}
+// Use the same inverse projection and displaced mask for picking and rendering.
+function surface(x,y,z,c,s){
+ const scale=720/Math.PI;
+ const u=(3600+scale*(Math.atan2(x,c*z-s*y)+yaw))%W|0;
+ const v=Math.min(719,360+scale*Math.asin(c*y+s*z)|0);
+ return v*W+u;
+}
+function blockAt(q){return mask[q*4+3]>90?Math.round(mask[q*4]/20):0}
+function ink(id){pen.fillStyle='rgb('+id*20+',0,0)'}
+const fragment=new Path2D('M-1 -.4L-.4 -1L.4 -.8L1 -.2L.8 .6L0 1L-.8 .5Z');
+
 function land(){
  pen.clearRect(0,0,W,H);
  const i=Math.min(last-1,Math.floor(t)),f=t-i;
  const at=j=>frames[i][j]*(1-f)+frames[i+1][j]*f;
  shapes.forEach((path,j)=>{
+ ink(j+1);
  let size=Math.min(1,.44+t*.075);
  if(t<2)size=[.83,.22,.24,.15,1.17,.26,.42][j]*(1-t/2)+.59*t/2;
+ if(j===3)size*=1-.69*Math.max(0,1-Math.abs(t-6));
  for(let wrap of [-360,0,360]){
  pen.setTransform(4*size,0,0,4*size,720+4*(at(j*2)+wrap),360+4*at(j*2+1));
  pen.rotate(Math.max(0,7-t)*.19*(j%2?1:-1));pen.fill(path);
  }
  });
- pen.resetTransform();
+ for(let j=0;j<3;j++){
+  const a=smallBlocks[i][j],b=smallBlocks[i+1][j];
+  if(!a&&!b)continue;
+  const [x,y,r]=[0,1,2].map(k=>(a?a[k]:k===2?0:b[k])*(1-f)+(b?b[k]:k===2?0:a[k])*f);
+  if(r<.5||!regionKeys[Math.round(t)][7+j])continue;
+  ink(8+j);pen.setTransform(4*r,0,0,4*r,720+4*x,360+4*y);pen.fill(fragment);
+ }
+ pen.resetTransform();ink(6);
  if(t>10){pen.fillRect(0,700,1440,20*(t-10))}
  mask=pen.getImageData(0,0,W,H).data;
 }
@@ -99,16 +153,18 @@ function resize(){
  points=new Float32Array(points);draw();
 }
 function draw(){
+ identifyRegion();
  const out=image.data,c=Math.cos(pitch),s=Math.sin(pitch),scale=720/Math.PI;
  for(let p=0;p<points.length;p+=4){
  const o=points[p],x=points[p+1],y=points[p+2],z=points[p+3];
- const u=(3600+scale*(Math.atan2(x,c*z-s*y)+yaw))%W|0,v=Math.min(719,360+scale*Math.asin(c*y+s*z)|0),k=v*W+u;
+ const k=surface(x,y,z,c,s);
  const h=height[k],q=k+dx[k]+dy[k]*W;
  const light=Math.max(.09,.49+.57*z-.46*x-.52*y),rim=(1-z)**4;
  let r,g,b;
  if(mask[q*4+3]>90){
  let relief=(h-height[k-1])*32+Math.abs(h)*6+dx[k]*2;
  r=168+relief;g=126+relief;b=80+relief*.89;
+ if(selected&&blockAt(q)===selected){g+=42;b+=56;r-=12}
  if(!mask[(q+W)*4+3]){r=255;g=222;b=157}
  }else{
  const shelf=mask[(q+W*6)*4+3]||mask[(q-W*6)*4+3]||mask[(q+7)*4+3]||mask[(q-7)*4+3];
@@ -150,10 +206,21 @@ function loop(now){
  requestAnimationFrame(loop);
 }
 function orbit(a,b){yaw=(yaw+a)%(2*Math.PI);pitch=Math.max(-Math.PI/2,Math.min(Math.PI/2,pitch+b));draw()}
-let drag;
-globe.onpointerdown=e=>{globe.setPointerCapture(e.pointerId);drag=e};
-globe.onpointermove=e=>{if(drag){orbit((drag.clientX-e.clientX)*3/globe.clientWidth,(drag.clientY-e.clientY)*3/globe.clientWidth);drag=e}};
+let drag,origin,moved;
+globe.onpointerdown=e=>{
+ hover(null);globe.setPointerCapture(e.pointerId);origin=drag=e;moved=false;
+};
+globe.onpointermove=e=>{
+ if(!drag){if(e.pointerType!=='touch')hover(e);return}
+ if(Math.hypot(e.clientX-origin.clientX,e.clientY-origin.clientY)>5)moved=true;
+ if(moved){orbit((drag.clientX-e.clientX)*3/globe.clientWidth,(drag.clientY-e.clientY)*3/globe.clientWidth);drag=e}
+};
+globe.onpointerup=e=>{if(!moved)hover(e);drag=null};
 globe.onlostpointercapture=()=>drag=null;
+globe.onpointerleave=e=>{if(e.pointerType!=='touch')hover(null)};
+document.addEventListener('pointerdown',e=>{if(e.target!==globe)hover(null)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hover(null)});
+window.addEventListener('scroll',()=>hover(null));
 function magnify(delta){zoom=Math.min(1.65,Math.max(.65,zoom+delta));resize()}
 $('#plus').onclick=()=>magnify(.15);$('#minus').onclick=()=>magnify(-.15);
 globe.onwheel=e=>{e.preventDefault();magnify(-Math.sign(e.deltaY)*.1)};
