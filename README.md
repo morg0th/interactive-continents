@@ -24,3 +24,11 @@ A software orthographic renderer maps a procedural relief texture onto a sphere.
 ## Verification
 
 Run `node --check dist/atlas.js`. Check both timeline endpoints, play/pause, reverse scrubbing, pole views, zoom limits and source links on narrow and wide screens. Keep technical contributions in English and visitor-facing text in Russian.
+
+## Land inspection
+
+Hover over land or tap it to inspect a crustal block. Dragging rotates the globe. Tap away or press Escape to dismiss the tooltip. During playback the selection follows the surface under the pointer. The caption gives the nearest reference age.
+
+The red channel of the offscreen land mask encodes block IDs. Picking and shading share the inverse projection and coastline displacement. In dist/regions.js, each regionKeys row matches a timeline snapshot. Seven base shapes can be supplemented by smaller blocks. IDs describe visible schematic regions at one snapshot, not persistent geological plate identities across billions of years.
+
+Additional references include [Archean supercratons](https://www.sciencedirect.com/science/article/pii/S0301926812002355), [Nuna configurations](https://www.sciencedirect.com/science/article/abs/pii/S0301926813001678), [Li et al., Figure 9](https://web.viu.ca/earle/geol305/labs/Lietal_IGCP440_map_2008.pdf) and [Pangaea](https://www.sciencedirect.com/topics/earth-and-planetary-sciences/pangaea).
