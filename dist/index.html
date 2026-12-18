@@ -18,18 +18,28 @@ section{flex:1;position:relative;height:68px;margin:0 26px}input{position:absolu
 dialog{background:#0d1b2b;color:white;border:1px solid #405367;border-radius:20px;padding:30px;width:min(92%,560px)}dialog::backdrop{background:#020812bd}dialog a{display:block;margin:15px 0}dialog button{float:right}
 @media(max-width:1100px){#marks button:nth-child(even):not(:last-child){color:transparent;width:24px;min-width:0;overflow:visible;font-size:0}footer{gap:15px}}
 @media(max-width:740px){header{height:60px}header small,#hint{display:none!important}main{display:flex;flex-direction:column;min-height:0}#earth{position:relative;left:auto;top:auto;transform:none;margin:6px auto}article{width:90%;margin:4px auto 15px}h1{font-size:42px;margin:8px 0}p{margin:10px 0;max-width:none;font-size:16px;line-height:1.4}.controls{top:50px;right:2%}.controls button{height:36px;min-width:36px}footer{flex-direction:column-reverse;padding:6px 0 18px;gap:4px}section{flex:none;width:88%;height:65px}#marks button{font-size:12px}#marks button:not(:first-child):not(:nth-child(5)):not(:nth-child(9)):not(:last-child){font-size:0;min-width:16px}#tag{font-size:12px;padding:4px 9px}}
+#tip{position:fixed;z-index:5;pointer-events:none;background:#091725f7;border:1px solid #74e7d577;box-shadow:0 10px 36px #0008;border-radius:15px;padding:16px 18px;width:min(305px,92vw);font-size:15px;line-height:1.45;color:#dbe8f5}
+#tip b{display:block;color:var(--a);font-size:18px;margin:4px 0 6px}
+#tip small{font-size:12px}
+#hint{font-size:12px}
+@media(max-width:740px){#hint{display:flex!important;position:static;transform:none;white-space:normal;margin:4px 0 12px}}
 </style>
 <canvas id="sky"></canvas>
 <header><div class="row" style="gap:0"><svg style="width:38px;height:38px;color:var(--a)" viewBox="0 0 40 40"><g transform="rotate(-32 20 20)"><circle cx="20" cy="20" r="16"/><ellipse cx="20" cy="20" rx="8" ry="16"/><ellipse cx="20" cy="20" rx="19" ry="6"/></g></svg><strong>ТЕРРА</strong><small>Дрейф материков</small></div><button id="info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.5"/></svg>О модели</button></header>
 <main><canvas id="earth" tabindex="0" aria-label="Вращайте глобус мышью или стрелками"></canvas>
 <article><div id="era"></div><h1 id="name"></h1><div id="date"></div><p id="desc"></p><span id="tag"></span></article>
 <div class="controls"><button id="plus" title="Приблизить">＋</button><button id="minus" title="Отдалить">−</button><button id="reset" title="Исходный вид"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button></div>
-<small class="row" id="hint"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><path d="M9 14l3 3-3 3"/></svg>Перетаскивайте, чтобы вращать</small></main>
+<small class="row" id="hint"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5"/><path d="M9 14l3 3-3 3"/></svg>Вращайте глобус · Наведите или нажмите на сушу</small></main>
 <footer><div class="row"><button id="prev" title="Предыдущее событие">❙◀</button><button id="play"></button><button id="next" title="Следующее событие">▶❙</button><button id="speed" title="Скорость">1×</button></div><section><div id="marks"></div><input type="range" min="0" step=".001" value="0" aria-label="Геологическое время"></section></footer>
 <dialog><button onclick="this.parentNode.close()">×</button><h2>О модели</h2><p>Это схема дрейфа. Контуры суши, рельеф и пути блоков условны. Для архея неизвестны даже взаимные положения многих участков коры. Цвет показывает художественный рельеф, а не растительность.</p><p>На шкале равные отрезки между событиями охватывают разное число лет. Дата меняется плавно, текст описывает ближайшее событие. Пробел — пауза или запуск. Стрелки на глобусе меняют ракурс.</p>
+<p>Наведите курсор на сушу или коснитесь её. Подсветка обозначает выбранный блок, включая части единого материка. Для промежуточных дат справка относится к ближайшему этапу. Древние кратоны — устойчивые участки коры. Их размеры и границы на схеме условны.</p>
 <h3>Источники</h3>
 <a href="https://people.earth.yale.edu/sites/default/files/files/Evans/35_09g-deKock%2BVaalbara.pdf">De Kock и др. · Ваальбара</a>
 <a href="https://people.earth.yale.edu/sites/default/files/files/Evans/46_11b-Nuna.pdf">Evans и Mitchell · Нуна</a>
 <a href="https://www.sciencedirect.com/science/article/pii/B9780128185339000060">Цикл Родинии</a>
-<a href="https://pubs.usgs.gov/gip/dynamic/dynamic.html">USGS · Тектоника плит</a></dialog>
-<script src="atlas.js"></script></html>
+<a href="https://pubs.usgs.gov/gip/dynamic/dynamic.html">USGS · Тектоника плит</a><a href="https://www.sciencedirect.com/science/article/pii/S0301926812002355">Ваальбара и Зимгарн</a>
+<a href="https://www.sciencedirect.com/science/article/abs/pii/S0301926813001678">Блоки Нуны</a>
+<a href="https://web.viu.ca/earle/geol305/labs/Lietal_IGCP440_map_2008.pdf">Li и др. · Карты Родинии и Гондваны</a>
+<a href="https://www.sciencedirect.com/topics/earth-and-planetary-sciences/pangaea">Пангея и древняя Азия</a></dialog>
+<div id="tip" role="tooltip" hidden><small></small><b></b><span></span></div>
+<script src="regions.js"></script><script src="atlas.js"></script></html>
